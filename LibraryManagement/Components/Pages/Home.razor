@@ -1,0 +1,64 @@
+﻿@page "/"
+@implements IDisposable
+@inject LibraryService Library
+
+<PageTitle>Library Manager</PageTitle>
+
+<h1>Library Management System</h1>
+<p class="lead">A Blazor Web App version of the Lab 5 console library system.</p>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card text-center h-100"><div class="card-body">
+            <div class="display-6">@bookCount</div><div class="text-muted">Books</div>
+            <a href="books" class="stretched-link"></a>
+        </div></div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card text-center h-100"><div class="card-body">
+            <div class="display-6">@userCount</div><div class="text-muted">Users</div>
+            <a href="users" class="stretched-link"></a>
+        </div></div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card text-center h-100"><div class="card-body">
+            <div class="display-6">@availableCount</div><div class="text-muted">Available</div>
+            <a href="borrow" class="stretched-link"></a>
+        </div></div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card text-center h-100"><div class="card-body">
+            <div class="display-6">@borrowedCount</div><div class="text-muted">Borrowed</div>
+            <a href="return" class="stretched-link"></a>
+        </div></div>
+    </div>
+</div>
+
+<div class="list-group">
+    <a href="books" class="list-group-item list-group-item-action">Manage Books — add, edit, list and delete books (saved to Books.csv)</a>
+    <a href="users" class="list-group-item list-group-item-action">Manage Users — add, edit, list and delete users (saved to Users.csv)</a>
+    <a href="borrow" class="list-group-item list-group-item-action">Borrow Book — check a book out to a user</a>
+    <a href="return" class="list-group-item list-group-item-action">Return Books — see borrowed books by user and return them</a>
+</div>
+
+@code {
+    private int bookCount, userCount, availableCount, borrowedCount;
+
+    protected override void OnInitialized()
+    {
+        Load();
+        Library.OnChange += HandleLibraryChanged;
+    }
+
+    private void Load()
+    {
+        bookCount = Library.GetBooks().Count;
+        userCount = Library.GetUsers().Count;
+        availableCount = Library.GetAvailableBooks().Count;
+        borrowedCount = bookCount - availableCount;
+    }
+
+    private void HandleLibraryChanged() => InvokeAsync(() => { Load(); StateHasChanged(); });
+
+    public void Dispose() => Library.OnChange -= HandleLibraryChanged;
+}

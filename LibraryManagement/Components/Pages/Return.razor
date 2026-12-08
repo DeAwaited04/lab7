@@ -1,0 +1,154 @@
+@page "/return"
+@implements IDisposable
+@inject LibraryService Library
+
+<PageTitle>Return Books</PageTitle>
+
+<h1>Return Books</h1>
+
+<StatusMessage Message="@message" IsError="@isError" OnDismiss="() => message = null" />
+
+@if (borrowed.Count == 0)
+{
+    <div class="alert alert-info">
+        No books are currently borrowed. <a href="borrow">Borrow a book</a> first.
+    </div>
+}
+else
+{
+    @* ---------- Return form: pick a user, tick their books ---------- *@
+    <div class="card mb-4">
+        <div class="card-header fw-semibold">Return books for a user</div>
+        <div class="card-body">
+            <div class="mb-3">
+                <label class="form-label" for="returnUser">User</label>
+                <select id="returnUser" class="form-select" value="@selectedUserId" @onchange="SelectUser">
+                    <option value="0">-- Select a user with borrowed books --</option>
+                    @foreach (var entry in borrowed)
+                    {
+                        <option value="@entry.Key.Id">@entry.Key.Name (@entry.Value.Count book@(entry.Value.Count == 1 ? "" : "s"))</option>
+                    }
+                </select>
+            </div>
+
+            @if (selectedUserId > 0)
+            {
+                var userBooks = Library.GetBorrowedBooks(selectedUserId);
+                if (userBooks.Count == 0)
+                {
+                    <p class="text-muted">This user has no borrowed books.</p>
+                }
+                else
+                {
+                    <ul class="list-group mb-3">
+                        @foreach (var book in userBooks)
+                        {
+                            var id = $"ret-{book.Id}";
+                            <li class="list-group-item">
+                                <input class="form-check-input me-2" type="checkbox" id="@id"
+                                       checked="@selectedBookIds.Contains(book.Id)"
+                                       @onchange="e => ToggleBook(book.Id, (bool)e.Value!)" />
+                                <label class="form-check-label" for="@id">
+                                    @book.Title <span class="text-muted">by @book.Author (ISBN: @book.ISBN)</span>
+                                </label>
+                            </li>
+                        }
+                    </ul>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-primary" disabled="@(selectedBookIds.Count == 0)" @onclick="ReturnSelected">
+                            Return Selected (@selectedBookIds.Count)
+                        </button>
+                        <button class="btn btn-outline-secondary" @onclick="() => SelectAll(userBooks)">Select All</button>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+
+    @* ---------- Everything currently borrowed, grouped by user ---------- *@
+    <h2 class="h4">Currently Borrowed (by user)</h2>
+    @foreach (var entry in borrowed)
+    {
+        <div class="card mb-2">
+            <div class="card-header d-flex justify-content-between">
+                <span><strong>@entry.Key.Name</strong> <span class="text-muted">(#@entry.Key.Id)</span></span>
+                <button class="btn btn-sm btn-link p-0" @onclick="() => SelectUserById(entry.Key.Id)">Return books…</button>
+            </div>
+            <ul class="list-group list-group-flush">
+                @foreach (var book in entry.Value)
+                {
+                    <li class="list-group-item">@book.Title <span class="text-muted">by @book.Author (ISBN: @book.ISBN)</span></li>
+                }
+            </ul>
+        </div>
+    }
+}
+
+@code {
+    private Dictionary<User, List<Book>> borrowed = new();
+    private int selectedUserId;
+    private HashSet<int> selectedBookIds = new();
+
+    private string? message;
+    private bool isError;
+
+    protected override void OnInitialized()
+    {
+        Load();
+        Library.OnChange += HandleLibraryChanged;
+    }
+
+    private void Load()
+    {
+        borrowed = Library.GetBorrowedBooks();
+        // Drop any selections that no longer apply.
+        var stillBorrowed = Library.GetBorrowedBooks(selectedUserId).Select(b => b.Id).ToHashSet();
+        selectedBookIds.IntersectWith(stillBorrowed);
+        if (selectedUserId > 0 && stillBorrowed.Count == 0) selectedUserId = 0;
+    }
+
+    private void SelectUser(ChangeEventArgs e) =>
+        SelectUserById(int.TryParse(e.Value?.ToString(), out var id) ? id : 0);
+
+    private void SelectUserById(int id)
+    {
+        selectedUserId = id;
+        selectedBookIds.Clear();
+    }
+
+    private void ToggleBook(int bookId, bool isChecked)
+    {
+        if (isChecked) selectedBookIds.Add(bookId);
+        else selectedBookIds.Remove(bookId);
+    }
+
+    private void SelectAll(List<Book> books) => selectedBookIds = books.Select(b => b.Id).ToHashSet();
+
+    private void ReturnSelected()
+    {
+        var user = Library.GetUser(selectedUserId);
+        var titles = new List<string>();
+        try
+        {
+            foreach (var bookId in selectedBookIds.ToList())
+            {
+                var book = Library.GetBook(bookId);
+                Library.ReturnBook(selectedUserId, bookId);
+                titles.Add($"\"{book?.Title}\"");
+            }
+            message = $"{user?.Name} returned {string.Join(", ", titles)}.";
+            isError = false;
+        }
+        catch (Exception ex)
+        {
+            message = ex.Message;
+            isError = true;
+        }
+        selectedBookIds.Clear();
+        Load();
+    }
+
+    private void HandleLibraryChanged() => InvokeAsync(() => { Load(); StateHasChanged(); });
+
+    public void Dispose() => Library.OnChange -= HandleLibraryChanged;
+}

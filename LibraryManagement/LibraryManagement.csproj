@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+  </PropertyGroup>
+
+  <!-- Books.csv and Users.csv are read from / written to the Data folder in the
+       content root (the project folder when you use `dotnet run`). -->
+  <ItemGroup>
+    <None Update="Data\*.csv" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

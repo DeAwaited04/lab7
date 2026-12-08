@@ -1,0 +1,24 @@
+@* Simple reusable pager for long tables (there are 1,000 books in the CSV). *@
+
+@if (TotalPages > 1)
+{
+    <nav class="d-flex align-items-center gap-2 my-2" aria-label="Pagination">
+        <button class="btn btn-sm btn-outline-secondary" disabled="@(Page <= 1)" @onclick="() => GoTo(1)">&laquo; First</button>
+        <button class="btn btn-sm btn-outline-secondary" disabled="@(Page <= 1)" @onclick="() => GoTo(Page - 1)">&lsaquo; Prev</button>
+        <span class="small text-muted">Page @Page of @TotalPages (@TotalItems items)</span>
+        <button class="btn btn-sm btn-outline-secondary" disabled="@(Page >= TotalPages)" @onclick="() => GoTo(Page + 1)">Next &rsaquo;</button>
+        <button class="btn btn-sm btn-outline-secondary" disabled="@(Page >= TotalPages)" @onclick="() => GoTo(TotalPages)">Last &raquo;</button>
+    </nav>
+}
+
+@code {
+    [Parameter] public int Page { get; set; } = 1;
+    [Parameter] public EventCallback<int> PageChanged { get; set; }
+    [Parameter] public int TotalItems { get; set; }
+    [Parameter] public int PageSize { get; set; } = 20;
+
+    private int TotalPages => Math.Max(1, (int)Math.Ceiling(TotalItems / (double)PageSize));
+
+    private Task GoTo(int page) =>
+        PageChanged.InvokeAsync(Math.Clamp(page, 1, TotalPages));
+}

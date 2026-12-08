@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dgSpecHash": "4zCPQsFiJe0=",
+  "success": true,
+  "projectFilePath": "/Users/kushk.nayee/Documents/csci2910/lab7/LibraryManagement/LibraryManagement.csproj",
+  "expectedPackageFiles": [
+    "/Users/kushk.nayee/.nuget/packages/microsoft.aspnetcore.app.internal.assets/10.0.15/microsoft.aspnetcore.app.internal.assets.10.0.15.nupkg.sha512"
+  ],
+  "logs": []
+}
